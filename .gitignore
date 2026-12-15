@@ -3,3 +3,7 @@ build/
 Sources/Info.plist
 Payload/
 *.ipa
+.build/
+xtool/
+.swiftpm/
+.bsp/
