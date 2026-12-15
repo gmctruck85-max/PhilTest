@@ -1,0 +1,6 @@
+version: 1
+bundleID: com.philippesavignac.philtest
+# Clés ajoutées à l'Info.plist que xtool génère (mêmes valeurs que project.yml).
+infoPath: Resources/Info.plist
+# Icône 1024×1024 (xtool ne compile pas Assets.xcassets sous Linux).
+iconPath: Resources/AppIcon.png
