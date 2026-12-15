@@ -46,12 +46,16 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate,
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
         config.websiteDataStore = .default()
+        // La page reconnaît l'app par « PhilTestApp/ » (classe « app » dans index.html).
+        config.applicationNameForUserAgent = "Mobile/15E148 PhilTestApp/1.0"
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.isOpaque = false
         webView.backgroundColor = Self.background
         webView.scrollView.backgroundColor = Self.background
+        // Comme Safari plein écran : la page gère encoche et barre du bas avec env(safe-area-inset-*).
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.allowsBackForwardNavigationGestures = true
         webView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(webView)
@@ -69,6 +73,12 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate,
 
         buildOverlay()
         load()
+    }
+
+    // Écran toujours allumé tant que l'app est ouverte (Safari ne peut pas le garantir).
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        UIApplication.shared.isIdleTimerDisabled = true
     }
 
     private func pin(_ v: UIView) {
@@ -233,7 +243,23 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate,
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        decisionHandler(navigationAction.shouldPerformDownload ? .download : .allow)
+        if navigationAction.shouldPerformDownload { decisionHandler(.download); return }
+        // Liens vers Internet (ex. philippesavignac.com) : dans Safari, pas dans l'app.
+        if let url = navigationAction.request.url, let scheme = url.scheme?.lowercased(),
+           navigationAction.targetFrame?.isMainFrame ?? true {
+            let host = url.host ?? ""
+            if (scheme == "http" || scheme == "https") && !host.isEmpty && !Self.isLocal(host) {
+                UIApplication.shared.open(url)
+                decisionHandler(.cancel)
+                return
+            }
+            if scheme == "mailto" || scheme == "tel" || scheme == "maps" {
+                UIApplication.shared.open(url)
+                decisionHandler(.cancel)
+                return
+            }
+        }
+        decisionHandler(.allow)
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
